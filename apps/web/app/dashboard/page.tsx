@@ -397,6 +397,7 @@ function DashboardPageContent() {
                           {getCriterionShortLabel(criterion.label)}
                         </th>
                       ))}
+                      <th className="px-4 py-3 font-medium text-right">Votos</th>
                       <th className="px-4 py-3 font-medium text-right">Total</th>
                     </tr>
                   </thead>
@@ -482,6 +483,9 @@ function DashboardPageContent() {
                             {criterion.avg}
                           </td>
                         ))}
+                        <td className="px-4 py-4 text-right font-semibold text-white">
+                          {item.votesCount} {/* Cantidad total de votos del pitch. */}
+                        </td>
                         <td className="px-4 py-4 text-right font-semibold text-[#ccff00]">
                           {item.scoreAvg} {/* Puntaje total del pitch. */}
                         </td>
