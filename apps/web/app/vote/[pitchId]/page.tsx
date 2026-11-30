@@ -61,6 +61,12 @@ export default function VotingScreenPage() {
       .toLowerCase();
 
     if (emailFromUrl) {
+      // Guarda el correo que llega en el enlace para que este navegador lo recuerde
+      // aunque luego se abra otro pitch o el QR sin el correo
+      if (!sessionUserEmail) {
+        window.localStorage.setItem(evaluatorEmailStorageKey, emailFromUrl);
+      }
+
       setEmailInput(emailFromUrl);
       setEvaluatorEmail(emailFromUrl);
       setIsChangingEmail(false);
@@ -236,7 +242,10 @@ export default function VotingScreenPage() {
             </label>
             <input
               id="evaluator-email"
+              name="email"
               type="email"
+              inputMode="email"
+              autoComplete="email"
               required
               value={emailInput}
               onChange={(event) => setEmailInput(event.target.value)}
