@@ -115,6 +115,11 @@ export default function EventInvitationPage() {
   const availablePitchesCount = votingOpen
     ? invitation.pitches.filter((pitch) => pitch.status === "OPEN").length
     : 0;
+  // Los pitches abiertos van arriba para que el votante los vea sin desplazarse;
+  // el orden original se conserva dentro de cada grupo
+  const sortedPitches = [...invitation.pitches].sort(
+    (a, b) => Number(b.status === "OPEN") - Number(a.status === "OPEN"),
+  );
 
   if (!effectiveEvaluatorEmail) {
     return (
@@ -250,7 +255,7 @@ export default function EventInvitationPage() {
                   Este evento todavía no tiene pitches publicados.
                 </div>
               ) : (
-                invitation.pitches.map((pitch) => {
+                sortedPitches.map((pitch) => {
                   const canOpenPitch = votingOpen && pitch.status === "OPEN";
 
                   return (
