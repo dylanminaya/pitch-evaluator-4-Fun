@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Check, CheckCircle2, Clock3, MapPin, Users } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { usePublicEventInvitation } from "@/hooks/dashboard";
 import { useSession } from "@/lib/better-auth/auth-client";
@@ -129,14 +129,10 @@ export default function EventInvitationPage() {
   }
 
   const votingOpen = invitation.status === "OPEN";
-  const availablePitchesCount = votingOpen
-    ? invitation.pitches.filter((pitch) => pitch.status === "OPEN").length
-    : 0;
-  // Los pitches abiertos van arriba para que el votante los vea sin desplazarse;
-  // el orden original se conserva dentro de cada grupo
-  const sortedPitches = [...invitation.pitches].sort(
-    (a, b) => Number(b.status === "OPEN") - Number(a.status === "OPEN"),
-  );
+  // El votante solo ve los pitches que puede votar ahora mismo
+  const openPitches = votingOpen
+    ? invitation.pitches.filter((pitch) => pitch.status === "OPEN")
+    : [];
 
   if (!effectiveEvaluatorEmail) {
     return (
@@ -224,58 +220,29 @@ export default function EventInvitationPage() {
               {invitation.name}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#a9b3c9]">
-              Elige cualquier pitch del evento para ver su detalle y votar.
+              Vota por el pitch que se está presentando. Puedes votar una vez por pitch.
             </p>
           </div>
 
           <div className="px-8 py-8">
             <ConnectionBanner isOffline={Boolean(error)} className="mb-4" />
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-3">
-                <div className="inline-flex items-center gap-2 text-xs text-[#8899aa]">
-                  <CheckCircle2 className="size-4 text-[#83ce00]" />
-                  <span>Disponibles</span>
-                </div>
-                <p className="mt-2 text-sm font-medium text-white">
-                  {availablePitchesCount} de {invitation.pitches.length}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-3">
-                <div className="inline-flex items-center gap-2 text-xs text-[#8899aa]">
-                  <MapPin className="size-4 text-[#00f0ff]" />
-                  <span>Ubicación</span>
-                </div>
-                <p className="mt-2 text-sm font-medium text-white">Votación digital</p>
-              </div>
-              <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-3">
-                <div className="inline-flex items-center gap-2 text-xs text-[#8899aa]">
-                  <Users className="size-4 text-[#83ce00]" />
-                  <span>Pitches</span>
-                </div>
-                <p className="mt-2 text-sm font-medium text-white">{invitation.pitches.length}</p>
-              </div>
-              <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-3">
-                <div className="inline-flex items-center gap-2 text-xs text-[#8899aa]">
-                  <Clock3 className="size-4 text-[#00f0ff]" />
-                  <span>Estado</span>
-                </div>
-                <p className="mt-2 text-sm font-medium text-white">
-                  {votingOpen ? "Votación abierta" : "Votación cerrada"}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-dashed border-[#263550] bg-[#0d1526] px-4 py-4 text-sm leading-6 text-[#a9b3c9]">
-              Solo puedes abrir los pitches marcados como disponibles. Puedes votar una vez por pitch.
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
-              {invitation.pitches.length === 0 ? (
-                <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-6 text-sm text-[#8899aa]">
-                  Este evento todavía no tiene pitches publicados.
+            <div className="grid gap-4 md:grid-cols-2">
+              {openPitches.length === 0 ? (
+                <div className="rounded-2xl border border-[#263550] bg-[#0d1526] px-5 py-8 text-center text-sm leading-6 text-[#a9b3c9] md:col-span-2">
+                  {votingOpen ? (
+                    <>
+                      <p className="font-semibold text-white">No hay un pitch abierto en este momento.</p>
+                      <p className="mt-1">Esta pantalla se actualiza sola cuando se abra el siguiente pitch.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-white">La votación de este evento terminó.</p>
+                      <p className="mt-1">Gracias por participar.</p>
+                    </>
+                  )}
                 </div>
               ) : (
-                sortedPitches.map((pitch) => {
+                openPitches.map((pitch) => {
                   const canOpenPitch = votingOpen && pitch.status === "OPEN";
                   const hasVoted = Boolean(pitch.hasVoted);
 
