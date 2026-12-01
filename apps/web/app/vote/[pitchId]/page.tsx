@@ -10,8 +10,12 @@ import { useSession } from "@/lib/better-auth/auth-client";
 import type { EventCriterion } from "@workspace/shared/api";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { isNetworkError } from "@/lib/api/client";
+import {
+  clearSavedEvaluatorEmail,
+  readSavedEvaluatorEmail,
+  saveEvaluatorEmail,
+} from "@/lib/evaluator-email";
 
-const evaluatorEmailStorageKey = "pitch-evaluator-email";
 // Mismo límite que el esquema de voto (cliente y servidor).
 const commentMaxLength = 500;
 
@@ -22,6 +26,8 @@ export default function VotingScreenPage() {
   const [emailInput, setEmailInput] = useState("");
   const [evaluatorEmail, setEvaluatorEmail] = useState<string | null>(null);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
+  // Evita mostrar el formulario de correo antes de leer el correo guardado
+  const [hasRestoredEmail, setHasRestoredEmail] = useState(false);
   const { data: sessionData, isPending: isLoadingSession } = useSession();
   const sessionUserEmail =
     sessionData?.user && typeof sessionData.user === "object" && "email" in sessionData.user
@@ -55,6 +61,8 @@ export default function VotingScreenPage() {
       return;
     }
 
+    setHasRestoredEmail(true);
+
     const emailFromUrl = new URLSearchParams(window.location.search)
       .get("evaluatorEmail")
       ?.trim()
@@ -64,7 +72,7 @@ export default function VotingScreenPage() {
       // Guarda el correo que llega en el enlace para que este navegador lo recuerde
       // aunque luego se abra otro pitch o el QR sin el correo
       if (!sessionUserEmail) {
-        window.localStorage.setItem(evaluatorEmailStorageKey, emailFromUrl);
+        saveEvaluatorEmail(emailFromUrl);
       }
 
       setEmailInput(emailFromUrl);
@@ -80,7 +88,7 @@ export default function VotingScreenPage() {
       return;
     }
 
-    const savedEmail = window.localStorage.getItem(evaluatorEmailStorageKey);
+    const savedEmail = readSavedEvaluatorEmail();
 
     if (savedEmail) {
       setEmailInput(savedEmail);
@@ -93,7 +101,7 @@ export default function VotingScreenPage() {
     const normalizedEmail = emailInput.trim().toLowerCase();
 
     if (!sessionUserEmail) {
-      window.localStorage.setItem(evaluatorEmailStorageKey, normalizedEmail);
+      saveEvaluatorEmail(normalizedEmail);
     }
 
     setEvaluatorEmail(normalizedEmail);
@@ -105,7 +113,7 @@ export default function VotingScreenPage() {
 
   function clearEvaluatorEmail() {
     if (!sessionUserEmail) {
-      window.localStorage.removeItem(evaluatorEmailStorageKey);
+      clearSavedEvaluatorEmail();
     }
 
     setEvaluatorEmail(null);
@@ -182,13 +190,13 @@ export default function VotingScreenPage() {
       return;
     }
 
-    window.localStorage.setItem(evaluatorEmailStorageKey, normalizedEmail);
+    saveEvaluatorEmail(normalizedEmail);
     setEvaluatorEmail(normalizedEmail);
     setIsChangingEmail(false);
     router.replace(`/vote/${pitchId}?evaluatorEmail=${encodeURIComponent(normalizedEmail)}`);
   }
 
-  if (isLoadingSession && isLoading) {
+  if (isLoadingSession || !hasRestoredEmail) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-[#0d1526] text-[#8899aa]">
         Cargando votación...
