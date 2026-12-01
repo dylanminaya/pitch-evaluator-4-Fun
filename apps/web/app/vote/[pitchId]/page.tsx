@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CheckCircle2, Sparkles, Star } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
@@ -9,6 +9,7 @@ import { usePublicPitch, useSubmitPublicVote } from "@/hooks/dashboard";
 import { useSession } from "@/lib/better-auth/auth-client";
 import type { EventCriterion } from "@workspace/shared/api";
 import { ConnectionBanner } from "@/components/connection-banner";
+import { showToast } from "@/components/toast";
 import { isNetworkError } from "@/lib/api/client";
 import {
   clearSavedEvaluatorEmail,
@@ -47,6 +48,8 @@ export default function VotingScreenPage() {
 
   const criteria: EventCriterion[] = useMemo(() => pitch?.criteria ?? [], [pitch?.criteria]);
   const hasAlreadyVoted = Boolean(pitch?.hasVoted);
+  // Evita redirigir dos veces (al enviar el voto y al refrescar el pitch ya votado)
+  const hasLeftVoteScreenRef = useRef(false);
   const hasSavedVote = hasAlreadyVoted || isSuccess;
   const isVotingClosed = pitch?.eventStatus !== "OPEN" || pitch?.pitchStatus !== "OPEN";
   const canEditVote = !isVotingClosed && !hasSavedVote;
@@ -95,6 +98,25 @@ export default function VotingScreenPage() {
       setEvaluatorEmail(savedEmail);
     }
   }, [isLoadingSession, sessionUserEmail]);
+
+  function goToPitchList(eventId: string, email: string | null) {
+    const query = email ? `?evaluatorEmail=${encodeURIComponent(email)}` : "";
+    // replace: el botón atrás no vuelve a la pantalla de criterios
+    router.replace(`/invitation/${eventId}${query}`);
+  }
+
+  // Un pitch ya votado no vuelve a mostrar los criterios: regresa a la lista de pitches
+  useEffect(() => {
+    if (!pitch?.hasVoted || hasLeftVoteScreenRef.current) {
+      return;
+    }
+
+    hasLeftVoteScreenRef.current = true;
+    showToast(`Ya votaste por ${pitch.name}. Elige otro pitch disponible.`, "info");
+    goToPitchList(pitch.eventId, effectiveEvaluatorEmail);
+    // goToPitchList solo usa router y valores ya listados
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pitch?.hasVoted, pitch?.name, pitch?.eventId, effectiveEvaluatorEmail]);
 
   function handleEmailSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -191,6 +213,14 @@ export default function VotingScreenPage() {
     }
 
     saveEvaluatorEmail(normalizedEmail);
+    hasLeftVoteScreenRef.current = true;
+    showToast(`¡Voto enviado con éxito! Gracias por evaluar ${pitch?.name ?? "este pitch"}.`);
+
+    if (pitch?.eventId) {
+      goToPitchList(pitch.eventId, normalizedEmail);
+      return;
+    }
+
     setEvaluatorEmail(normalizedEmail);
     setIsChangingEmail(false);
     router.replace(`/vote/${pitchId}?evaluatorEmail=${encodeURIComponent(normalizedEmail)}`);
@@ -208,6 +238,15 @@ export default function VotingScreenPage() {
     return (
       <main className="flex min-h-svh items-center justify-center bg-[#0d1526] text-[#8899aa]">
         Cargando votación...
+      </main>
+    );
+  }
+
+  // Tras votar (o si ya votó) no se muestran los criterios mientras se redirige
+  if (isSuccess || hasAlreadyVoted) {
+    return (
+      <main className="flex min-h-svh items-center justify-center bg-[#0d1526] px-6 text-center text-[#8899aa]">
+        Voto registrado. Volviendo a los pitches...
       </main>
     );
   }
