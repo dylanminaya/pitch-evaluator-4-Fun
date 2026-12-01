@@ -32,6 +32,15 @@ const hasPgErrorCode = (error: unknown, code: string) =>
 // Devuelve la vista publica del evento usada por el link/QR de invitacion general.
 eventRouter.get("/public/:eventId", async (req, res) => {
   try {
+    // Con el correo del votante se marca en que pitches ya voto
+    const parsedEmail = z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email()
+      .safeParse(req.query.evaluatorEmail);
+    const evaluatorEmail = parsedEmail.success ? parsedEmail.data : null;
+
     const eventResult = await db.query(
       `
         SELECT
@@ -58,12 +67,21 @@ eventRouter.get("/public/:eventId", async (req, res) => {
           p."logoUrl",
           p."presentationUrl",
           p."presentationFileName",
-          p.status
+          p.status,
+          (
+            $2::text IS NOT NULL
+            AND EXISTS (
+              SELECT 1
+              FROM vote v
+              WHERE v."pitchId" = p.id
+                AND v."evaluatorEmail" = $2::text
+            )
+          ) AS "hasVoted"
         FROM pitch p
         WHERE p."eventId" = $1
         ORDER BY p."createdAt" DESC
       `,
-      [req.params.eventId],
+      [req.params.eventId, evaluatorEmail],
     );
 
     const event = eventResult.rows[0];
@@ -82,6 +100,7 @@ eventRouter.get("/public/:eventId", async (req, res) => {
           presentationUrl: pitch.presentationUrl ?? null,
           presentationFileName: pitch.presentationFileName ?? null,
           status: pitch.status,
+          ...(evaluatorEmail ? { hasVoted: Boolean(pitch.hasVoted) } : {}),
         })),
       }),
     );

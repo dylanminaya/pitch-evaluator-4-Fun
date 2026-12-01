@@ -127,8 +127,12 @@ export function getPublicPitch(pitchId: string, evaluatorEmail?: string) {
   return apiFetch<PublicPitch>(`/api/pitch/public/${pitchId}${query}`);
 }
 
-export function getPublicEventInvitation(eventId: string) {
-  return apiFetch<PublicEventInvitation>(`/api/event/public/${eventId}`);
+export function getPublicEventInvitation(eventId: string, evaluatorEmail?: string | null) {
+  const query = evaluatorEmail
+    ? `?evaluatorEmail=${encodeURIComponent(evaluatorEmail)}`
+    : "";
+
+  return apiFetch<PublicEventInvitation>(`/api/event/public/${eventId}${query}`);
 }
 
 export function exportEvent(eventId: string) {

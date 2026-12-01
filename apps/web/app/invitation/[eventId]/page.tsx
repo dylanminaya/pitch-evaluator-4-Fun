@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CheckCircle2, Clock3, MapPin, Users } from "lucide-react";
+import { Check, CheckCircle2, Clock3, MapPin, Users } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { usePublicEventInvitation } from "@/hooks/dashboard";
 import { useSession } from "@/lib/better-auth/auth-client";
@@ -24,7 +24,6 @@ export default function EventInvitationPage() {
   const params = useParams<{ eventId: string }>();
   const router = useRouter();
   const eventId = params.eventId;
-  const { data: invitation, isLoading, error } = usePublicEventInvitation(eventId);
   const { data: sessionData, isPending: isLoadingSession } = useSession();
   const [emailInput, setEmailInput] = useState("");
   const [evaluatorEmail, setEvaluatorEmail] = useState<string | null>(null);
@@ -41,6 +40,10 @@ export default function EventInvitationPage() {
   const evaluatorEmailQuery = effectiveEvaluatorEmail
     ? `?evaluatorEmail=${encodeURIComponent(effectiveEvaluatorEmail)}`
     : "";
+  const { data: invitation, isLoading, error } = usePublicEventInvitation(
+    eventId,
+    effectiveEvaluatorEmail,
+  );
 
   useEffect(() => {
     if (isLoadingSession) {
@@ -274,26 +277,40 @@ export default function EventInvitationPage() {
               ) : (
                 sortedPitches.map((pitch) => {
                   const canOpenPitch = votingOpen && pitch.status === "OPEN";
+                  const hasVoted = Boolean(pitch.hasVoted);
 
                   return (
                     <article
                       key={pitch.id}
-                      className="rounded-2xl border border-[#263550] bg-[#0d1526] p-5"
+                      className={`rounded-2xl border bg-[#0d1526] p-5 ${
+                        hasVoted ? "border-[#83ce00]/40" : "border-[#263550]"
+                      }`}
                     >
-                      <div
-                        className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase italic tracking-[0.24em] ${
-                          canOpenPitch
-                            ? "text-[#83ce00]"
-                            : "text-[#ff6b6b]"
-                        }`}
-                        style={{
-                          backgroundColor:
-                            canOpenPitch
-                              ? `${pitch.color}22`
-                              : "#ff6b6b22",
-                        }}
-                      >
-                        {canOpenPitch ? "Disponible" : "Cerrado"}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {hasVoted ? (
+                          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#83ce00]/40 bg-[#83ce00]/10 px-3 py-1 text-[11px] font-bold uppercase italic tracking-[0.24em] text-[#83ce00]">
+                            <Check className="size-3.5" strokeWidth={3} />
+                            Votado
+                          </div>
+                        ) : null}
+                        {/* Un pitch votado y abierto solo muestra "Votado"; si se cerro, tambien "Cerrado" */}
+                        {hasVoted && canOpenPitch ? null : (
+                          <div
+                            className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase italic tracking-[0.24em] ${
+                              canOpenPitch
+                                ? "text-[#83ce00]"
+                                : "text-[#ff6b6b]"
+                            }`}
+                            style={{
+                              backgroundColor:
+                                canOpenPitch
+                                  ? `${pitch.color}22`
+                                  : "#ff6b6b22",
+                            }}
+                          >
+                            {canOpenPitch ? "Disponible" : "Cerrado"}
+                          </div>
+                        )}
                       </div>
                       <h2 className="mt-4 text-xl font-bold text-white">{pitch.name}</h2>
                       <p
@@ -310,7 +327,16 @@ export default function EventInvitationPage() {
                         {pitch.description}
                       </p>
                       <div className="mt-5">
-                        {canOpenPitch ? (
+                        {hasVoted ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11 w-full rounded-full border-[#263550] bg-transparent text-sm font-bold text-[#a9b3c9] disabled:opacity-100"
+                            disabled
+                          >
+                            Ya votaste
+                          </Button>
+                        ) : canOpenPitch ? (
                           <Button
                             asChild
                             className="h-11 w-full rounded-full bg-[#83ce00] text-sm font-bold italic text-[#0d1526] hover:bg-[#a7ea2e]"

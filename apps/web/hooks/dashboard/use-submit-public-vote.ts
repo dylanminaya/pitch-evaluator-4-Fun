@@ -23,6 +23,8 @@ export function useSubmitPublicVote() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["public-pitch", variables.pitchId] });
+      // La lista de pitches muestra la insignia "Votado" en cuanto se vuelve a ella
+      queryClient.invalidateQueries({ queryKey: ["public-event-invitation"] });
     },
   });
 }
