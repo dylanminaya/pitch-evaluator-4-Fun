@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { usePublicEventInvitation } from "@/hooks/dashboard";
 import { useSession } from "@/lib/better-auth/auth-client";
@@ -28,6 +28,7 @@ export default function EventInvitationPage() {
   const [emailInput, setEmailInput] = useState("");
   const [evaluatorEmail, setEvaluatorEmail] = useState<string | null>(null);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [isShowingMyVotes, setIsShowingMyVotes] = useState(false);
   // Evita mostrar el formulario de correo antes de leer el correo guardado
   const [hasRestoredEmail, setHasRestoredEmail] = useState(false);
   const sessionUserEmail =
@@ -133,6 +134,8 @@ export default function EventInvitationPage() {
   const openPitches = votingOpen
     ? invitation.pitches.filter((pitch) => pitch.status === "OPEN")
     : [];
+  // Todos los pitches que este correo ya voto, abiertos o cerrados
+  const votedPitches = invitation.pitches.filter((pitch) => pitch.hasVoted);
 
   if (!effectiveEvaluatorEmail) {
     return (
@@ -185,10 +188,7 @@ export default function EventInvitationPage() {
         <section className="w-full max-w-[920px] overflow-hidden rounded-[24px] border border-[#263550] bg-[#1a2640] shadow-[0_20px_60px_rgba(2,8,23,0.42)]">
           <div className="border-b border-[#263550] bg-[linear-gradient(135deg,#1a2640_0%,#0d1526_55%,#121d30_100%)] px-8 py-10">
             <div className="flex items-center justify-between gap-4">
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase italic tracking-[0.28em] text-[#83ce00]">
-                <span>PITCH 4 FUN</span>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   asChild
                   variant="outline"
@@ -199,6 +199,9 @@ export default function EventInvitationPage() {
                     Salir
                   </Link>
                 </Button>
+              </div>
+              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase italic tracking-[0.28em] text-[#83ce00]">
+                <span>PITCH 4 FUN</span>
               </div>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[#263550] bg-[#0d1526] px-4 py-3 text-sm">
@@ -327,6 +330,49 @@ export default function EventInvitationPage() {
                 })
               )}
             </div>
+
+            {votedPitches.length > 0 ? (
+              <div className="mt-6 border-t border-[#263550] pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsShowingMyVotes((current) => !current)}
+                  aria-expanded={isShowingMyVotes}
+                  className="h-11 w-full rounded-full border-[#263550] bg-transparent text-sm font-bold text-white hover:bg-[#1a2640] hover:text-white aria-expanded:bg-transparent aria-expanded:text-white"
+                >
+                  {isShowingMyVotes ? "Ocultar mis votos" : `Ver mis votos (${votedPitches.length})`}
+                  <ChevronDown
+                    className={`size-4 transition-transform ${isShowingMyVotes ? "rotate-180" : ""}`}
+                  />
+                </Button>
+
+                {isShowingMyVotes ? (
+                  <ul className="mt-4 divide-y divide-[#263550] overflow-hidden rounded-2xl border border-[#263550] bg-[#0d1526]">
+                    {votedPitches.map((pitch) => {
+                      const isClosed = !votingOpen || pitch.status !== "OPEN";
+
+                      return (
+                        <li key={pitch.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Check className="size-4 shrink-0 text-[#83ce00]" strokeWidth={3} aria-label="Votado" />
+                            <span className="truncate text-sm font-semibold text-white">
+                              {pitch.name}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase italic tracking-[0.2em] ${
+                              isClosed ? "bg-[#ff6b6b22] text-[#ff6b6b]" : "bg-[#83ce00]/10 text-[#83ce00]"
+                            }`}
+                          >
+                            {isClosed ? "Cerrado" : "Disponible"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </section>
       </div>
