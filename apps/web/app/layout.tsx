@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 import { QueryProvider } from "@/components/query-provider";
 import { AuthGuard } from "@/components/auth-guard";
+import { Toaster } from "@/components/toast";
 import localFont from "next/font/local";
 
 const obvia = localFont({
@@ -98,6 +99,7 @@ export default function RootLayout({
           <Suspense fallback={<div>Cargando...</div>}>
             <AuthGuard>{children}</AuthGuard>
           </Suspense>
+          <Toaster />
         </QueryProvider>
       </body>
     </html>
