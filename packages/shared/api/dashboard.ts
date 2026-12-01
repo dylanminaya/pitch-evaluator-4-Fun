@@ -170,6 +170,8 @@ export const publicEventInvitationSchema = z.object({
       presentationUrl: z.string().nullable(),
       presentationFileName: z.string().nullable(),
       status: z.enum(["OPEN", "CLOSED"]),
+      // Solo viene cuando se consulta con evaluatorEmail
+      hasVoted: z.boolean().optional(),
     }),
   ),
 });
